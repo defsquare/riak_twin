@@ -1,0 +1,9 @@
+[package]
+name = "twin-query"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+thiserror = "2.0.21"
+twin-index = { version = "0.1.0", path = "../twin-index" }
+twin-model = { version = "0.1.0", path = "../twin-model" }

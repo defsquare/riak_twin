@@ -1,0 +1,11 @@
+[package]
+name = "twin-index"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+eetf = "0.12.0"
+jiff = "1.1.1"
+quick-xml = "0.42.0"
+thiserror = "2.0.21"
+twin-model = { version = "0.1.0", path = "../twin-model" }

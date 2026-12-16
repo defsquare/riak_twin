@@ -1,0 +1,171 @@
+# KEYS
+put a+b 204
+put a%20b 204
+put a%2Bb 204
+put a%2bb 204
+put a%2Fb 204
+put a/b 405
+put a%3Bb 204
+put a;b 204
+put a%25b 204
+put a*b 204
+get a+b -> sent as a%20b [200]
+get a%20b -> sent as a%20b [200]
+get a%2Bb -> sent as a%2bb [200]
+get a%2Fb -> sent as a%2Fb [200]
+get a/b -> Invalid link walk query submitted. Valid link walk query format is: /riak/some_bucket/some_key/<bucket>,<riaktag>,0|1/... [400]
+get a;b -> sent as a;b [200]
+get a%25b -> sent as a%25b [200]
+get a%b -> sent as a%25b [200]
+## keys
+{"keys":["a%b"]}{"keys":["a b"]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":["a+b"]}{"keys":[]}{"keys":[]}{"keys":["a/b"]}{"keys":["a*b"]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":["a;b"]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}
+[200 application/json]
+## keys=true
+{"keys":["a b","a*b","a%b","a+b","a/b","a;b"]}
+[200 application/json]
+delete a+b 204, then get a%20b -> 404
+counter key with +: 204
+  incr c+1 -> 2, get c%201 -> 2
+## keys at once after deleting all of them (tombstones)
+{"keys":["a%b","a/b","a+b","a;b","a*b","a b"]}
+[200 application/json]
+keys list empty after 3077 ms
+# SCHEMA AND INDEX ERRORS
+## put schema, malformed XML
+Error storing schema: failed to parse {fatal,
+                    {unexpected_end,
+                        {file,file_name_unknown},
+                        {line,1},
+                        {col,18}}}
+
+[400 text/plain]
+## put schema, no uniqueKey/types
+Error storing schema: uniqueKey
+
+[400 text/plain]
+## get missing schema
+<HTML><HEAD><TITLE>404 Not Found</TITLE></HEAD><BODY><H1>Not Found</H1>The requested document was not found on this server.<P><HR><ADDRESS>mochiweb+webmachine web server</ADDRESS></BODY></HTML>
+[404 text/html]
+## put index, unknown schema
+Schema cmp_p2_none does not exist
+
+[400 text/plain]
+## get index after failed put
+not found
+
+[404 text/plain]
+# INDEX SETUP, FIRST RUN (fresh bucket and index)
+reset props 204
+delete index 204
+  gone from cores after 15 ms
+put schema cmp_p2_ens 204
+## get schema
+<?xml version="1.0" encoding="UTF-8" ?>
+<schema name="cmp_p2_ens" version="1.5">
+<fields>
+<field name="repair_stage" type="string" multiValued="false" indexed="true" />
+<field name="color" type="string" multiValued="false" indexed="true" />
+  <field name="_yz_id"   type="_yz_str" indexed="true" stored="true"  multiValued="false" required="true"/>
+  <field name="_yz_ed"   type="_yz_str" indexed="true" stored="false" multiValued="false"/>
+  <field name="_yz_pn"   type="_yz_str" indexed="true" stored="false" multiValued="false"/>
+  <field name="_yz_fpn"  type="_yz_str" indexed="true" stored="false" multiValued="false"/>
+  <field name="_yz_vtag" type="_yz_str" indexed="true" stored="false" multiValued="false"/>
+  <field name="_yz_rk"   type="_yz_str" indexed="true" stored="true"  multiValued="false"/>
+  <field name="_yz_rt"   type="_yz_str" indexed="true" stored="true"  multiValued="false"/>
+  <field name="_yz_rb"   type="_yz_str" indexed="true" stored="true"  multiValued="false"/>
+  <field name="_yz_err"  type="_yz_str" indexed="true" stored="false" multiValued="false"/>
+  <dynamicField name="*_dt"  type="date" indexed="true" stored="true"/>
+  <dynamicField name="*" type="ignored"/>
+</fields>
+<uniqueKey>_yz_id</uniqueKey>
+<types>
+  <fieldType name="string" class="solr.StrField" sortMissingLast="true"/>
+  <fieldType name="date" class="solr.TrieDateField" sortMissingLast="true"/>
+  <fieldType name="_yz_str" class="solr.StrField" sortMissingLast="true"/>
+  <fieldtype name="ignored" stored="false" indexed="false" multiValued="true" class="solr.StrField"/>
+</types>
+</schema>
+
+[200 application/xml]
+put index cmp_p2_ens 204 in 10279 ms
+  at once: GET index 200, in cores: yes
+  GET index 200 after 10 ms, listed in cores after 18 ms
+## put index again while it exists
+
+[204 application/json]
+put props  [204]
+put cmp_p2_ens/d1 204
+put cmp_p2_ens/d2 204
+  numFound(color:red)=2 after 1047 ms
+# SCHEMA UPLOADED AGAIN, INDEX KEPT (color removed, size added)
+core schema before: "schema":"./cmp_p2_ens.xml" "startTime":"2026-12-16T12:42:19.023Z"
+put schema cmp_p2_ens 204
+core schema after:  "schema":"./cmp_p2_ens.xml" "startTime":"2026-12-16T12:42:19.023Z"
+color:red -> 2, size:L -> 0
+put cmp_p2_ens/d3 204
+after put of d3: color:red -> 3, size:L -> 0
+put cmp_p2_ens/d1 204
+after re-put of d1: color:red -> 3, size:L -> 0
+# INDEX SETUP, SECOND RUN (index in use with data, schema v2 uploaded again)
+reset props 204
+delete index 204 in 43 ms
+  at once: GET index 404
+  gone from cores after 9660 ms
+put schema cmp_p2_ens 204
+put index cmp_p2_ens 204 in 10214 ms
+  GET index 200 after 10 ms, listed in cores after 18 ms
+put props  [204]
+*:* -> 0 (3 objects in the bucket), color:red -> 0, size:L -> 0
+put cmp_p2_ens/d2 204
+after re-put of d2: *:* -> 1, color:red -> 0, size:L -> 1
+waiting 60 s for anti-entropy
+after 60 s: *:* -> 1
+# PROPS AT ONCE AFTER INDEX CREATION, PUT WHILE THE INDEX IS NOT READY
+put schema cmp_p2_imm 204
+put index cmp_p2_imm 204 in 3018 ms
+  at once: GET index 200, in cores: yes
+put props at once  [204]
+put cmp_p2_imm/early 204
+  in cores after the put: yes
+  GET index 200 after 10 ms, listed in cores after 18 ms
+  numFound(repair_stage:early)=1 after 1102 ms
+get props search_index: "search_index":"cmp_p2_imm"
+put cmp_p2_imm/late 204
+  numFound(repair_stage:late)=1 after 1093 ms
+# PROPS AND PUT WHILE THE INDEX IS BEING CREATED
+put schema cmp_p2_slow 204
+1 s into the index creation: GET index 404, in cores: no
+put props {"search_index":"cmp_p2_slow does not exist"} [400]
+put cmp_p2_slow/during 204
+put index cmp_p2_slow 204 in 7756 ms
+get props search_index: 
+  numFound(repair_stage:during) still 0 after 10 s, expected 1
+put props after creation  [204]
+put cmp_p2_slow/after 204
+  numFound(repair_stage:after)=1 after 1062 ms
+# SEARCH_INDEX SET ON A BUCKET THAT ALREADY HOLDS DATA
+put cmp_p2_pre/old1 204
+put cmp_p2_pre/old2 204
+put props  [204]
+repair_stage:old -> 0 (2 objects written before)
+put cmp_p2_pre/old1 204
+after re-put of old1 -> 1
+two buckets on one index: _yz_rb facet "_yz_rb":["cmp_p2_imm",2,"cmp_p2_pre",1]
+# URL LENGTH
+longest accepted: 8178 bytes of path and query (without the newline: minus 1)
+one byte more:
+
+[400 ]
+twice as long:
+
+[400 ]
+longest grouped OR accepted: 1024 values, 5174 bytes
+one value more: ': too many boolean clauses","code":400}}
+1025 values in two groups: 200
+1025 clauses at top level: 400
+# CLEANUP
+reset props 204 204 204 204
+delete indexes 204 204 204
+  gone from cores after 8569 ms
+  gone from cores after 13 ms
+  gone from cores after 12 ms

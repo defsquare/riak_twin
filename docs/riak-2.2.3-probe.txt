@@ -1,0 +1,509 @@
+# ADMIN
+## get index before creation
+not found
+
+[404 text/plain]
+## put schema
+
+[204 application/xml]
+## put index
+
+[204 application/json]
+## get index
+{"name":"probe","n_val":3,"schema":"probe"}
+[200 application/json]
+## put prop search_index
+
+[204 application/json]
+## put prop allow_mult
+
+[204 application/json]
+## put prop last_write_wins
+
+[204 application/json]
+## get props
+{"props":{"allow_mult":false,"basic_quorum":false,"big_vclock":50,"chash_keyfun":{"mod":"riak_core_util","fun":"chash_std_keyfun"},"dvv_enabled":false,"dw":"quorum","last_write_wins":false,"linkfun":{"mod":"riak_kv_wm_link_walker","fun":"mapreduce_linkfun"},"n_val":3,"name":"probe","notfound_ok":true,"old_vclock":86400,"postcommit":[],"pr":0,"precommit":[],"pw":0,"r":"quorum","rw":"quorum","search_index":"probe","small_vclock":50,"w":"quorum","write_once":false,"young_vclock":20}}
+[200 application/json]
+## put prop unknown index
+{"search_index":"nope does not exist"}
+[400 application/json]
+# DATA
+put k1 200
+put k2 200
+put k3 200
+put k4 200
+put K5 200
+put k6 200
+# QUERIES
+## all, default sort :: q=*:*&rows=100&sort=_yz_rk+desc&fl=_yz_rk
+{"response":{"numFound":5,"start":0,"docs":[{"_yz_rk":"k4"},{"_yz_rk":"k3"},{"_yz_rk":"k2"},{"_yz_rk":"k1"},{"_yz_rk":"K5"}]}}
+
+[200 application/json; charset=UTF-8]
+## all fields :: q=_yz_rk:k1&rows=1&start=0&fl=*
+{"response":{"numFound":1,"start":0,"maxScore":2.3862944,"docs":[{"detail_rider_id":"c1","n_int":3,"detail_received_dt":"2026-01-01T10:00:00Z","depot_list":["200","100"],"detail_rushed":true,"detail_ticket_id":"r1","detail_depot_id":"100","repair_stage":"sold","type":"a","_yz_id":"1*default*probe*k1*10","_yz_rk":"k1","_yz_rt":"default","_yz_rb":"probe"}]}}
+
+[200 application/json; charset=UTF-8]
+## stored dropped fields :: q=_yz_rk:k4&fl=*
+{"response":{"numFound":1,"start":0,"maxScore":2.3862944,"docs":[{"detail_rushed":true,"detail_ticket_id":"r3","detail_depot_id":"200","repair_stage":"allocated","type":"b","_yz_id":"1*default*probe*k4*25","_yz_rk":"k4","_yz_rt":"default","_yz_rb":"probe"}]}}
+
+[200 application/json; charset=UTF-8]
+## unparsable date doc :: q=_yz_rk:k6&fl=*
+{"response":{"numFound":0,"start":0,"maxScore":0.0,"docs":[]}}
+
+[200 application/json; charset=UTF-8]
+## doc flagged with extraction error :: q=_yz_err:1&fl=*
+{"response":{"numFound":0,"start":0,"maxScore":0.0,"docs":[]}}
+
+[200 application/json; charset=UTF-8]
+## rows=0 :: q=*:*&rows=0
+{"response":{"numFound":5,"start":0,"maxScore":1.0,"docs":[]}}
+
+[200 application/json; charset=UTF-8]
+## no rows param :: q=*:*&fl=_yz_rk
+{"response":{"numFound":5,"start":0,"maxScore":1.0,"docs":[{"_yz_rk":"K5"},{"_yz_rk":"k1"},{"_yz_rk":"k4"},{"_yz_rk":"k2"},{"_yz_rk":"k3"}]}}
+
+[200 application/json; charset=UTF-8]
+## empty q :: q=&rows=10&fl=_yz_rk
+{"response":{"numFound":0,"start":0,"maxScore":0.0,"docs":[]}}
+
+[200 application/json; charset=UTF-8]
+## term case sensitive :: q=repair_stage:sold&fl=_yz_rk
+{"response":{"numFound":1,"start":0,"maxScore":2.3862944,"docs":[{"_yz_rk":"k1"}]}}
+
+[200 application/json; charset=UTF-8]
+## grouped OR :: q=repair_stage:(sold+OR+canceled)&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":2,"start":0,"docs":[{"_yz_rk":"k1"},{"_yz_rk":"k2"}]}}
+
+[200 application/json; charset=UTF-8]
+## implicit operator :: q=repair_stage:sold+detail_depot_id:200&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":3,"start":0,"docs":[{"_yz_rk":"k1"},{"_yz_rk":"k3"},{"_yz_rk":"k4"}]}}
+
+[200 application/json; charset=UTF-8]
+## A OR B AND C :: q=repair_stage:sold+OR+repair_stage:allocated+AND+detail_ticket_id:r2&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":1,"start":0,"docs":[{"_yz_rk":"k3"}]}}
+
+[200 application/json; charset=UTF-8]
+## A AND B OR C :: q=repair_stage:allocated+AND+detail_ticket_id:r2+OR+repair_stage:sold&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":1,"start":0,"docs":[{"_yz_rk":"k3"}]}}
+
+[200 application/json; charset=UTF-8]
+## top-level negation :: q=-repair_stage:(sold+OR+canceled)&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":3,"start":0,"docs":[{"_yz_rk":"K5"},{"_yz_rk":"k3"},{"_yz_rk":"k4"}]}}
+
+[200 application/json; charset=UTF-8]
+## AND -neg :: q=detail_depot_id:100+AND+-repair_stage:(sold)&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":1,"start":0,"docs":[{"_yz_rk":"k2"}]}}
+
+[200 application/json; charset=UTF-8]
+## AND !(..) :: q=detail_depot_id:100+AND+!(repair_stage:sold+AND+detail_rushed:true)&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":1,"start":0,"docs":[{"_yz_rk":"k2"}]}}
+
+[200 application/json; charset=UTF-8]
+## AND NOT :: q=detail_depot_id:100+AND+NOT+repair_stage:canceled&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":1,"start":0,"docs":[{"_yz_rk":"k1"}]}}
+
+[200 application/json; charset=UTF-8]
+## nested pure negative :: q=detail_depot_id:(100+OR+200)+AND+repair_stage:(-(canceled+OR+sold))&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":0,"start":0,"docs":[]}}
+
+[200 application/json; charset=UTF-8]
+## nested pure negative in parens :: q=detail_depot_id:100+AND+(-repair_stage:sold)&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":0,"start":0,"docs":[]}}
+
+[200 application/json; charset=UTF-8]
+## A OR -B :: q=detail_depot_id:100+OR+-repair_stage:sold&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":1,"start":0,"docs":[{"_yz_rk":"k2"}]}}
+
+[200 application/json; charset=UTF-8]
+## missing field idiom :: q=type:(a+OR+b)+AND+(detail_rider_id:(c1)+OR+(*:*+-detail_rider_id:*))&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":3,"start":0,"docs":[{"_yz_rk":"k1"},{"_yz_rk":"k2"},{"_yz_rk":"k4"}]}}
+
+[200 application/json; charset=UTF-8]
+## missing via range :: q=type:(a+OR+b)+AND+-detail_rider_id:[*+TO+*]&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":2,"start":0,"docs":[{"_yz_rk":"k2"},{"_yz_rk":"k4"}]}}
+
+[200 application/json; charset=UTF-8]
+## empty string field exists :: q=detail_rider_id:*&fl=_yz_rk,detail_rider_id&sort=_yz_rk+asc
+{"response":{"numFound":3,"start":0,"docs":[{"detail_rider_id":"","_yz_rk":"K5"},{"detail_rider_id":"c1","_yz_rk":"k1"},{"detail_rider_id":"c2","_yz_rk":"k3"}]}}
+
+[200 application/json; charset=UTF-8]
+## wildcards :: q=_yz_rk:*k*&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":4,"start":0,"docs":[{"_yz_rk":"k1"},{"_yz_rk":"k2"},{"_yz_rk":"k3"},{"_yz_rk":"k4"}]}}
+
+[200 application/json; charset=UTF-8]
+## wildcard value list :: q=detail_depot_id:(*)&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":5,"start":0,"docs":[{"_yz_rk":"K5"},{"_yz_rk":"k1"},{"_yz_rk":"k2"},{"_yz_rk":"k3"},{"_yz_rk":"k4"}]}}
+
+[200 application/json; charset=UTF-8]
+## question mark wildcard :: q=_yz_rk:k?&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":4,"start":0,"docs":[{"_yz_rk":"k1"},{"_yz_rk":"k2"},{"_yz_rk":"k3"},{"_yz_rk":"k4"}]}}
+
+[200 application/json; charset=UTF-8]
+## escaped char :: q=_yz_rk:k\-1&fl=_yz_rk
+{"response":{"numFound":0,"start":0,"maxScore":0.0,"docs":[]}}
+
+[200 application/json; charset=UTF-8]
+## quoted :: q=repair_stage:%22sold%22&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":1,"start":0,"docs":[{"_yz_rk":"k1"}]}}
+
+[200 application/json; charset=UTF-8]
+## date range open :: q=detail_received_dt:[2026-01-02T00:00:00Z+TO+*]&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":3,"start":0,"docs":[{"_yz_rk":"K5"},{"_yz_rk":"k2"},{"_yz_rk":"k3"}]}}
+
+[200 application/json; charset=UTF-8]
+## date range 5-digit fraction :: q=detail_received_dt:[*+TO+2026-01-02T23:00:00.00000Z]&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":2,"start":0,"docs":[{"_yz_rk":"k1"},{"_yz_rk":"k2"}]}}
+
+[200 application/json; charset=UTF-8]
+## NOW :: q=detail_received_dt:[*+TO+NOW]&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":3,"start":0,"docs":[{"_yz_rk":"k1"},{"_yz_rk":"k2"},{"_yz_rk":"k3"}]}}
+
+[200 application/json; charset=UTF-8]
+## NOW-7DAY :: q=detail_received_dt:[*+TO+NOW-7DAY]&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":3,"start":0,"docs":[{"_yz_rk":"k1"},{"_yz_rk":"k2"},{"_yz_rk":"k3"}]}}
+
+[200 application/json; charset=UTF-8]
+## bad date :: q=detail_received_dt:[2026-01-02+TO+*]&fl=_yz_rk
+{"error":{"msg":"Invalid Date String:'2026-01-02'","code":400}}
+
+[400 text/plain]
+## lowercase to :: q=detail_received_dt:[*+to+NOW]&fl=_yz_rk
+{"error":{"msg":"org.apache.solr.search.SyntaxError: Cannot parse 'detail_received_dt:[* to NOW]': Encountered \" <RANGE_GOOP> \"NOW \"\" at line 1, column 25.\nWas expecting one of:\n    \"]\" ...\n    \"}\" ...\n    ","code":400}}
+
+[400 text/plain]
+## boolean :: q=detail_rushed:true&fl=_yz_rk&sort=_yz_rk+asc
+{"response":{"numFound":2,"start":0,"docs":[{"_yz_rk":"k1"},{"_yz_rk":"k4"}]}}
+
+[200 application/json; charset=UTF-8]
+## multivalued :: q=depot_list:200&fl=_yz_rk,depot_list&sort=_yz_rk+asc
+{"response":{"numFound":2,"start":0,"docs":[{"depot_list":["200","100"],"_yz_rk":"k1"},{"depot_list":["200"],"_yz_rk":"k2"}]}}
+
+[200 application/json; charset=UTF-8]
+## unknown field in q :: q=nofield:x&fl=_yz_rk
+{"response":{"numFound":0,"start":0,"maxScore":0.0,"docs":[]}}
+
+[200 application/json; charset=UTF-8]
+## syntax error :: q=repair_stage:(sold&fl=_yz_rk
+{"error":{"msg":"org.apache.solr.search.SyntaxError: Cannot parse 'repair_stage:(sold': Encountered \"<EOF>\" at line 1, column 18.\nWas expecting one of:\n    <AND> ...\n    <OR> ...\n    <NOT> ...\n    \"+\" ...\n    \"-\" ...\n    <BAREOPER> ...\n    \"(\" ...\n    \")\" ...\n    \"*\" ...\n    \"^\" ...\n    <QUOTED> ...\n    <TERM> ...\n    <FUZZY_SLOP> ...\n    <PREFIXTERM> ...\n    <WILDTERM> ...\n    <REGEXPTERM> ...\n    \"[\" ...\n    \"{\" ...\n    <LPARAMS> ...\n    <NUMBER> ...\n    ","code":400}}
+
+[400 text/plain]
+## AND at end :: q=repair_stage:sold+AND+&fl=_yz_rk
+{"error":{"msg":"org.apache.solr.search.SyntaxError: Cannot parse 'repair_stage:sold AND ': Encountered \"<EOF>\" at line 1, column 22.\nWas expecting one of:\n    <NOT> ...\n    \"+\" ...\n    \"-\" ...\n    <BAREOPER> ...\n    \"(\" ...\n    \"*\" ...\n    <QUOTED> ...\n    <TERM> ...\n    <PREFIXTERM> ...\n    <WILDTERM> ...\n    <REGEXPTERM> ...\n    \"[\" ...\n    \"{\" ...\n    <LPARAMS> ...\n    <NUMBER> ...\n    <TERM> ...\n    \"*\" ...\n    ","code":400}}
+
+[400 text/plain]
+## sort date missing last desc :: q=*:*&fl=_yz_rk&sort=detail_received_dt+desc,_yz_rk+asc
+{"response":{"numFound":5,"start":0,"docs":[{"_yz_rk":"K5"},{"_yz_rk":"k3"},{"_yz_rk":"k2"},{"_yz_rk":"k1"},{"_yz_rk":"k4"}]}}
+
+[200 application/json; charset=UTF-8]
+## sort date missing last asc :: q=*:*&fl=_yz_rk&sort=detail_received_dt+asc,_yz_rk+asc
+{"response":{"numFound":5,"start":0,"docs":[{"_yz_rk":"k1"},{"_yz_rk":"k2"},{"_yz_rk":"k3"},{"_yz_rk":"K5"},{"_yz_rk":"k4"}]}}
+
+[200 application/json; charset=UTF-8]
+## sort 4 keys :: q=*:*&fl=_yz_rk&sort=detail_received_dt+desc,detail_rushed+desc,n_int+desc,_yz_rk+asc
+{"response":{"numFound":5,"start":0,"docs":[{"_yz_rk":"K5"},{"_yz_rk":"k3"},{"_yz_rk":"k2"},{"_yz_rk":"k1"},{"_yz_rk":"k4"}]}}
+
+[200 application/json; charset=UTF-8]
+## sort unknown field :: q=*:*&fl=_yz_rk&sort=nofield+asc
+{"error":{"msg":"can not sort on a field which is neither indexed nor has doc values: nofield","code":400}}
+
+[400 text/plain]
+## sort int :: q=*:*&fl=_yz_rk&sort=n_int+asc,_yz_rk+asc
+{"response":{"numFound":5,"start":0,"docs":[{"_yz_rk":"k3"},{"_yz_rk":"k1"},{"_yz_rk":"k2"},{"_yz_rk":"K5"},{"_yz_rk":"k4"}]}}
+
+[200 application/json; charset=UTF-8]
+## cursor page 1 :: q=*:*&fl=_yz_rk&rows=4&sort=_yz_rk+desc,_yz_id+asc&cursorMark=*
+{"response":{"numFound":5,"start":0,"docs":[{"_yz_rk":"k4"},{"_yz_rk":"k3"},{"_yz_rk":"k2"},{"_yz_rk":"k1"}]},"nextCursorMark":"AoIiazE1MSpkZWZhdWx0KnByb2JlKmsxKjEw"}
+
+[200 application/json; charset=UTF-8]
+## cursor without unique key :: q=*:*&fl=_yz_rk&rows=4&sort=_yz_rk+desc&cursorMark=*
+{"error":{"msg":"Cursor functionality requires a sort containing a uniqueKey field tie breaker","code":400}}
+
+[400 text/plain]
+## cursor with start :: q=*:*&fl=_yz_rk&rows=4&start=1&sort=_yz_rk+desc,_yz_id+asc&cursorMark=*
+{"error":{"msg":"Cursor functionality requires start=0","code":400}}
+
+[400 text/plain]
+## cursor garbage :: q=*:*&fl=_yz_rk&rows=4&sort=_yz_rk+desc,_yz_id+asc&cursorMark=zzz
+{"error":{"msg":"Unable to parse 'cursorMark' after totem: value must either be '*' or the 'nextCursorMark' returned by a previous search: zzz","code":400}}
+
+[400 text/plain]
+## cursor page 2, raw mark in URL :: q=*:*&fl=_yz_rk&rows=4&sort=_yz_rk+desc,_yz_id+asc&cursorMark=AoIiazE1MSpkZWZhdWx0KnByb2JlKmsxKjEw
+{"response":{"numFound":5,"start":0,"docs":[{"_yz_rk":"K5"}]},"nextCursorMark":"AoIiSzU1MSpkZWZhdWx0KnByb2JlKks1KjE5"}
+
+[200 application/json; charset=UTF-8]
+## page 2 mark: AoIiSzU1MSpkZWZhdWx0KnByb2JlKks1KjE5
+{"responseHeader":{"status":0,"QTime":3,"params":{"shards":"127.0.0.1:8093/internal_solr/probe","sort":"_yz_rk desc,_yz_id asc","fl":"_yz_rk","q":"*:*","127.0.0.1:8093":"(_yz_pn:62 AND (_yz_fpn:62)) OR _yz_pn:61 OR _yz_pn:58 OR _yz_pn:55 OR _yz_pn:52 OR _yz_pn:49 OR _yz_pn:46 OR _yz_pn:43 OR _yz_pn:40 OR _yz_pn:37 OR _yz_pn:34 OR _yz_pn:31 OR _yz_pn:28 OR _yz_pn:25 OR _yz_pn:22 OR _yz_pn:19 OR _yz_pn:16 OR _yz_pn:13 OR _yz_pn:10 OR _yz_pn:7 OR _yz_pn:4 OR _yz_pn:1","cursorMark":"AoIiSzU1MSpkZWZhdWx0KnByb2JlKks1KjE5","wt":"json","rows":"4"}},"response":{"numFound":5,"start":0,"docs":[]},"nextCursorMark":"AoIiSzU1MSpkZWZhdWx0KnByb2JlKks1KjE5"}
+
+## group.main :: q=type:(a+OR+b)&fl=detail_ticket_id,_yz_rk&sort=_yz_rk+asc&group=true&group.field=detail_ticket_id&group.main=true&facet=true&facet.field=detail_ticket_id&facet.mincount=1&facet.limit=-1&facet.sort=_yz_rk+asc
+{"response":{"numFound":4,"start":0,"docs":[{"detail_ticket_id":"r1","_yz_rk":"k1"},{"detail_ticket_id":"r2","_yz_rk":"k3"},{"detail_ticket_id":"r3","_yz_rk":"k4"}]},"facet_counts":{"facet_queries":{},"facet_fields":{"detail_ticket_id":["r1",2,"r2",1,"r3",1]},"facet_dates":{},"facet_ranges":{},"facet_intervals":{}}}
+
+[200 application/json; charset=UTF-8]
+## group.main start/rows :: q=type:(a+OR+b)&fl=_yz_rk&sort=_yz_rk+asc&rows=1&start=1&group=true&group.field=detail_ticket_id&group.main=true
+{"response":{"numFound":4,"start":1,"docs":[{"_yz_rk":"k3"}]}}
+
+[200 application/json; charset=UTF-8]
+## group not main :: q=type:(a+OR+b)&fl=_yz_rk&sort=_yz_rk+asc&group=true&group.field=detail_ticket_id&group.main=false
+{"grouped":{"detail_ticket_id":{"matches":4,"groups":[{"groupValue":"r1","doclist":{"numFound":2,"start":0,"docs":[{"_yz_rk":"k1"}]}},{"groupValue":"r2","doclist":{"numFound":1,"start":0,"docs":[{"_yz_rk":"k3"}]}},{"groupValue":"r3","doclist":{"numFound":1,"start":0,"docs":[{"_yz_rk":"k4"}]}}]}}}
+
+[200 application/json; charset=UTF-8]
+## facet, sort=garbage, mincount 0 :: q=type:a&rows=0&facet=true&facet.field=repair_stage&facet.field=detail_rushed&facet.mincount=0&facet.limit=-1&facet.sort=_yz_rk+desc
+{"response":{"numFound":2,"start":0,"maxScore":1.8266785,"docs":[]},"facet_counts":{"facet_queries":{},"facet_fields":{"repair_stage":["Sold",0,"allocated",0,"canceled",1,"sold",1],"detail_rushed":["false",1,"true",1]},"facet_dates":{},"facet_ranges":{},"facet_intervals":{}}}
+
+[200 application/json; charset=UTF-8]
+## facet, no facet.sort, limit -1 :: q=*:*&rows=0&facet=true&facet.field=repair_stage&facet.limit=-1&facet.mincount=1
+{"response":{"numFound":5,"start":0,"maxScore":1.0,"docs":[]},"facet_counts":{"facet_queries":{},"facet_fields":{"repair_stage":["Sold",1,"allocated",2,"canceled",1,"sold",1]},"facet_dates":{},"facet_ranges":{},"facet_intervals":{}}}
+
+[200 application/json; charset=UTF-8]
+## facet, no facet.sort, no limit :: q=*:*&rows=0&facet=true&facet.field=repair_stage&facet.mincount=1
+{"response":{"numFound":5,"start":0,"maxScore":1.0,"docs":[]},"facet_counts":{"facet_queries":{},"facet_fields":{"repair_stage":["allocated",2,"Sold",1,"canceled",1,"sold",1]},"facet_dates":{},"facet_ranges":{},"facet_intervals":{}}}
+
+[200 application/json; charset=UTF-8]
+## facet stray params :: q=*:*&rows=0&facet=true&repair_stage&facet.mincount=0&facet.limit=-1&facet.sort=_yz_rk+desc&&facet.pivot.mincount=-1
+{"response":{"numFound":5,"start":0,"maxScore":1.0,"docs":[]},"facet_counts":{"facet_queries":{},"facet_fields":{},"facet_dates":{},"facet_ranges":{},"facet_intervals":{}}}
+
+[200 application/json; charset=UTF-8]
+## facet pivot :: q=*:*&rows=0&facet=true&facet.pivot=detail_depot_id,repair_stage&facet.pivot.mincount=-1&facet.limit=-1&facet.sort=_yz_rk+desc
+{"response":{"numFound":5,"start":0,"maxScore":1.0,"docs":[]},"facet_counts":{"facet_queries":{},"facet_fields":{},"facet_dates":{},"facet_ranges":{},"facet_intervals":{},"facet_pivot":{"detail_depot_id,repair_stage":[{"field":"detail_depot_id","value":"0100","count":1,"pivot":[{"field":"repair_stage","value":"Sold","count":1},{"field":"repair_stage","value":"allocated","count":0},{"field":"repair_stage","value":"canceled","count":0},{"field":"repair_stage","value":"sold","count":0}]},{"field":"detail_depot_id","value":"100","count":2,"pivot":[{"field":"repair_stage","value":"Sold","count":0},{"field":"repair_stage","value":"allocated","count":0},{"field":"repair_stage","value":"canceled","count":1},{"field":"repair_stage","value":"sold","count":1}]},{"field":"detail_depot_id","value":"200","count":2,"pivot":[{"field":"repair_stage","value":"Sold","count":0},{"field":"repair_stage","value":"allocated","count":2},{"field":"repair_stage","value":"canceled","count":0},{"field":"repair_stage","value":"sold","count":0}]}]}}}
+
+[200 application/json; charset=UTF-8]
+## unknown index
+<HTML><HEAD><TITLE>404 Not Found</TITLE></HEAD><BODY><H1>Not Found</H1>The requested document was not found on this server.<P><HR><ADDRESS>mochiweb+webmachine web server</ADDRESS></BODY></HTML>
+[404 text/html]
+## POST query form
+{"response":{"numFound":5,"start":0,"maxScore":1.0,"docs":[]}}
+
+[200 application/json; charset=UTF-8]
+# KV
+## get missing
+not found
+
+[404 text/plain]
+## get headers
+HTTP/1.1 200 OK
+X-Riak-Vclock: a85hYGBgzGDKBVI8ypz/fr7uOB4FEUpkzGNl+M40/QlfFgA=
+Vary: Accept-Encoding
+Server: MochiWeb/1.1 WebMachine/1.10.9 (cafe not found)
+Link: </riak/probe>; rel="up"
+Last-Modified: Wed, 16 Dec 2026 12:41:27 GMT
+ETag: "4gCKUlnYDdmxqAkF6Aczzx"
+Date: Wed, 16 Dec 2026 12:41:31 GMT
+Content-Type: application/json
+Content-Length: 207
+
+{"type":"a","repair_stage":"sold","detail_depot_id":"100","detail_ticket_id":"r1","detail_rushed":true,"depot_list":["100","200"],"detail_received_dt":"2026-01-01T10:00:00Z","n_int":3,"detail_rider_id":"c1"}
+[200 application/json]
+## put returnbody headers
+HTTP/1.1 500 Internal Server Error
+Vary: Accept-Encoding
+Server: MochiWeb/1.1 WebMachine/1.10.9 (cafe not found)
+Date: Wed, 16 Dec 2026 12:41:31 GMT
+Content-Type: text/html
+Content-Length: 1109
+
+<html><head><title>500 Internal Server Error</title></head><body><h1>Internal Server Error</h1>The server encountered an error while processing this request:<br><pre>{error,
+    {error,badarg,
+        [{erlang,binary_to_term,[<<131,104>>],[]},
+         {riak_kv_wm_utils,accept_value,2,
+             [{file,"src/riak_kv_wm_utils.erl"},{line,233}]},
+         {riak_kv_wm_object,accept_doc_body,2,
+             [{file,"src/riak_kv_wm_object.erl"},{line,747}]},
+         {webmachine_resource,resource_call,3,
+             [{file,"src/webmachine_resource.erl"},{line,186}]},
+         {webmachine_resource,do,3,
+             [{file,"src/webmachine_resource.erl"},{line,142}]},
+         {webmachine_decision_core,resource_call,1,
+             [{file,"src/webmachine_decision_core.erl"},{line,48}]},
+         {webmachine_decision_core,accept_helper,1,
+             [{file,"src/webmachine_decision_core.erl"},{line,616}]},
+         {webmachine_decision_core,decision,1,
+             [{file,"src/webmachine_decision_core.erl"},{line,584}]}]}}</pre><P><HR><ADDRESS>mochiweb+webmachine web server</ADDRESS></body></html>
+[500 text/html]
+## put without returnbody
+HTTP/1.1 204 No Content
+Vary: Accept-Encoding
+Server: MochiWeb/1.1 WebMachine/1.10.9 (cafe not found)
+Date: Wed, 16 Dec 2026 12:41:31 GMT
+Content-Type: text/plain
+Content-Length: 0
+
+
+[204 text/plain]
+## put no content type
+HTTP/1.1 500 Internal Server Error
+Server: MochiWeb/1.1 WebMachine/1.10.9 (cafe not found)
+Date: Wed, 16 Dec 2026 12:41:31 GMT
+Content-Type: text/html
+Content-Length: 265
+
+<html><head><title>500 Internal Server Error</title></head><body><h1>Internal Server Error</h1>The server encountered an error while processing this request:<br><pre>{error,function_clause}</pre><P><HR><ADDRESS>mochiweb+webmachine web server</ADDRESS></body></html>
+[500 text/html]
+## put newer
+
+[204 text/plain]
+## put with stale vclock
+
+[204 text/plain]
+## read after stale put
+HTTP/1.1 200 OK
+X-Riak-Vclock: a85hYGBgzGDKBVI8ypz/fr7ubtgGEUpkzmNl+M00/QlfFgA=
+Vary: Accept-Encoding
+Server: MochiWeb/1.1 WebMachine/1.10.9 (cafe not found)
+Link: </riak/kv>; rel="up"
+Last-Modified: Wed, 16 Dec 2026 12:41:31 GMT
+ETag: "2sSWErb5M0g2tTe9WctJ2v"
+Date: Wed, 16 Dec 2026 12:41:31 GMT
+Content-Type: text/plain
+Content-Length: 1
+
+z
+[200 text/plain]
+## put bad vclock
+<html><head><title>500 Internal Server Error</title></head><body><h1>Internal Server Error</h1>The server encountered an error while processing this request:<br><pre>{error,
+    {error,function_clause,
+        [{base64,decode,["zzz",[]],[{file,"base64.erl"},{line,253}]},
+         {base64,decode,1,[{file,"base64.erl"},{line,117}]},
+         {riak_kv_wm_object,decode_vclock_header,1,
+             [{file,"src/riak_kv_wm_object.erl"},{line,983}]},
+         {riak_kv_wm_object,accept_doc_body,2,
+             [{file,"src/riak_kv_wm_object.erl"},{line,731}]},
+         {webmachine_resource,resource_call,3,
+             [{file,"src/webmachine_resource.erl"},{line,186}]},
+         {webmachine_resource,do,3,
+             [{file,"src/webmachine_resource.erl"},{line,142}]},
+         {webmachine_decision_core,resource_call,1,
+             [{file,"src/webmachine_decision_core.erl"},{line,48}]},
+         {webmachine_decision_core,accept_helper,1,
+             [{file,"src/webmachine_decision_core.erl"},{line,616}]}]}}</pre><P><HR><ADDRESS>mochiweb+webmachine web server</ADDRESS></body></html>
+[500 text/html]
+## delete with vclock
+HTTP/1.1 204 No Content
+Vary: Accept-Encoding
+Server: MochiWeb/1.1 WebMachine/1.10.9 (cafe not found)
+Date: Wed, 16 Dec 2026 12:41:31 GMT
+Content-Type: text/plain
+Content-Length: 0
+
+
+[204 text/plain]
+## delete missing
+HTTP/1.1 404 Object Not Found
+Server: MochiWeb/1.1 WebMachine/1.10.9 (cafe not found)
+Date: Wed, 16 Dec 2026 12:41:31 GMT
+Content-Type: text/plain
+Content-Length: 10
+
+not found
+
+[404 text/plain]
+## get deleted at once
+HTTP/1.1 404 Object Not Found
+X-Riak-Vclock: a85hYGBgzGDKBVI8ypz/fr7ubtgGEUpkyWNl+M00/QlfFgA=
+X-Riak-Deleted: true
+Server: MochiWeb/1.1 WebMachine/1.10.9 (cafe not found)
+Date: Wed, 16 Dec 2026 12:41:31 GMT
+Content-Type: text/plain
+Content-Length: 10
+
+not found
+
+[404 text/plain]
+## url-escaped key put
+esc
+[200 text/plain]
+## url-escaped key get
+esc
+[200 text/plain]
+## keys stream
+HTTP/1.1 200 OK
+Vary: Accept-Encoding
+Transfer-Encoding: chunked
+Server: MochiWeb/1.1 WebMachine/1.10.9 (cafe not found)
+Date: Wed, 16 Dec 2026 12:41:31 GMT
+Content-Type: application/json
+
+{"keys":[]}{"keys":[]}{"keys":["a"]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":["a b/c;d"]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}
+[200 application/json]
+## keys empty bucket
+{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}{"keys":[]}
+[200 application/json]
+## delete props
+
+[204 application/json]
+# COUNTERS
+## counter bucket without allow_mult
+Counters require bucket property 'allow_mult=true'
+[409 text/plain]
+## counter get missing
+not found
+
+[404 text/plain]
+## counter incr
+HTTP/1.1 200 OK
+Server: MochiWeb/1.1 WebMachine/1.10.9 (cafe not found)
+Date: Wed, 16 Dec 2026 12:41:32 GMT
+Content-Type: text/plain
+Content-Length: 1
+
+5
+[200 text/plain]
+## counter decr
+3
+[200 text/plain]
+## counter incr no returnvalue
+
+[204 text/plain]
+## counter bad body
+<html><head><title>400 Bad Request</title></head><body><h1>Bad Request</h1>Bad Request<p><hr><address>mochiweb+webmachine web server</address></body></html>
+[400 text/html]
+## counter get
+HTTP/1.1 200 OK
+Server: MochiWeb/1.1 WebMachine/1.10.9 (cafe not found)
+Date: Wed, 16 Dec 2026 12:41:32 GMT
+Content-Type: text/plain
+Content-Length: 1
+
+4
+[200 text/plain]
+# EXTRACTION AND INDEX LAG
+put erlang term 200 application/x-erlang-binary
+returned body identical
+put nested 204
+put list1 204
+put list2 204
+## stock extractor: erlang term, nested json, lists, null
+{"response":{"numFound":3,"start":0,"docs":[{"_yz_id":"1*default*bert*b1*39","_yz_rk":"b1","_yz_rt":"default","_yz_rb":"bert"},{"one_id":"x","repair_stage":"s2","_yz_id":"1*default*bert*list1*45","_yz_rk":"list1","_yz_rt":"default","_yz_rb":"bert"},{"detail.depot_id":"9","repair_stage":"s1","_yz_id":"1*default*bert*nested*64","_yz_rk":"nested","_yz_rt":"default","_yz_rb":"bert"}]}}
+
+[200 application/json; charset=UTF-8]
+## pivot, full
+{"response":{"numFound":3,"start":0,"maxScore":1.0,"docs":[]},"facet_counts":{"facet_queries":{},"facet_fields":{},"facet_dates":{},"facet_ranges":{},"facet_intervals":{},"facet_pivot":{"repair_stage,_yz_rt":[{"field":"repair_stage","value":"s1","count":1,"pivot":[{"field":"_yz_rt","value":"default","count":1}]},{"field":"repair_stage","value":"s2","count":1,"pivot":[{"field":"_yz_rt","value":"default","count":1}]}]}}}
+
+[200 application/json; charset=UTF-8]
+put nested 204
+write visible in search after 9 polls, 100 ms apart
+## after delete
+{"response":{"numFound":2,"start":0,"docs":[{"_yz_rk":"b1"},{"_yz_rk":"list1"}]}}
+
+[200 application/json; charset=UTF-8]
+# ADMIN 2
+## ping
+OK
+[200 text/html]
+{"connected_nodes":[]
+"nodename":"riak@127.0.0.1"
+"ring_members":["riak@127.0.0.1"]
+## solr cores
+{"responseHeader":{"status":0,"QTime":0},"defaultCoreName":"collection1","initFailures":{},"status":{"bert":{"name":"bert","isDefaultCore":false,"instanceDir":"/var/lib/riak/yz/bert/","dataDir":"/var/lib/riak/yz/bert/data/","config":"solrconfig.xml","schema":"./probe.xml","startTime":"2026-12-16T12:41:38.781Z","uptime":16417},"probe":{"name":"probe","isDefaultCore":false,"instanceDir":"/var/lib/riak/yz/probe/","dataDir":"/var/lib/riak/yz/probe/data/","config":"solrconfig.xml","schema":"./probe.xml","startTime":"2026-12-16T12:41:19.364Z","uptime":35834}}}
+
+[200 application/json; charset=UTF-8]
+## delete index while in use
+Can't delete index with associate buckets [<<"probe">>]
+[409 text/plain]
+## delete props probe
+
+[204 application/json]
+## delete index
+
+[204 application/json]
+## delete missing index
+
+[204 application/json]
